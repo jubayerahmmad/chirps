@@ -10,11 +10,17 @@ class ChirpController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
         $chirps = Chirp::with('user')->latest()->take(50)->get();
 
-        return view('home', ['chirps' => $chirps]);
+        // Web version: render the home page.
+        if (! $request->is('api/*')) {
+            return view('home', ['chirps' => $chirps]);
+        }
+
+        // API version: return JSON.
+        return response()->json($chirps);
     }
 
     /**
@@ -30,20 +36,21 @@ class ChirpController extends Controller
      */
     public function store(Request $request)
     {
-        // Validate the request
+        // Validate the request.
         $validated = $request->validate([
             'message' => 'required|string|max:255',
         ]);
 
-        // Create the Chirp
-        // Chirp::create([
-        //     'message' => $validated['message'],
-        //     // 'user_id'=> null //TODO: Add Auth later
-        // ]);
+        // Create the chirp for the authenticated user.
+        $chirp = auth()->user()->chirps()->create($validated);
 
-        auth()->user()->chirps()->create($validated);
+        // Web version: redirect back to the timeline.
+        if (! $request->is('api/*')) {
+            return redirect('/')->with('success', 'Chirp Created');
+        }
 
-        return redirect('/')->with('success', 'Chirp Created');
+        // API version: return the new record.
+        return response()->json($chirp, 201);
     }
 
     /**
@@ -71,34 +78,44 @@ class ChirpController extends Controller
      */
     public function update(Request $request, Chirp $chirp)
     {
-
         if ($chirp->user_id !== auth()->id()) {
             abort(403, 'Unauthorized');
         }
 
-        // Validate
+        // Validate the request.
         $validated = $request->validate([
             'message' => 'required|string|max:255',
         ]);
 
-        // Update
+        // Update the chirp.
         $chirp->update($validated);
 
-        return redirect('/')->with('success', 'Chirp updated!');
+        // Web version: redirect with a flash message.
+        if (! $request->is('api/*')) {
+            return redirect('/')->with('success', 'Chirp updated!');
+        }
+
+        // API version: return the updated record.
+        return response()->json($chirp);
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Chirp $chirp)
+    public function destroy(Request $request, Chirp $chirp)
     {
-
         if ($chirp->user_id !== auth()->id()) {
             abort(403, 'Unauthorized');
         }
 
         $chirp->delete($chirp->id);
 
-        return redirect('/')->with('success', 'Chirp Deleted');
+        // Web version: redirect back to the timeline.
+        if (! $request->is('api/*')) {
+            return redirect('/')->with('success', 'Chirp Deleted');
+        }
+
+        // API version: no content is needed after delete.
+        return response()->noContent();
     }
 }

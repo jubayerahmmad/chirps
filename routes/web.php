@@ -6,8 +6,11 @@ use App\Http\Controllers\Auth\Register;
 use App\Http\Controllers\ChirpController;
 use Illuminate\Support\Facades\Route;
 
+// Web home page.
+// This version returns Blade views and redirects for browser use.
 Route::get('/', [ChirpController::class, 'index']);
 
+// Web routes for authenticated users.
 Route::middleware('auth')->group(function () {
     Route::post('/chirps', [ChirpController::class, 'store']);
     Route::get('/chirps/{chirp}/edit', [ChirpController::class, 'edit']);
