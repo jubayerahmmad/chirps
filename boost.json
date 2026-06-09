@@ -1,0 +1,11 @@
+{
+    "agents": [
+        "opencode"
+    ],
+    "cloud": false,
+    "guidelines": true,
+    "skills": [
+        "laravel-best-practices",
+        "tailwindcss-development"
+    ]
+}
